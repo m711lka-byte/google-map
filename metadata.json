@@ -1,0 +1,6 @@
+{
+  "name": "City Pulse - Taif",
+  "description": "A Google Chrome Extension that monitors crowd density using Google Maps live data and calculates the Crowding Index (IDI) with a custom heatmap overlay, entirely in Arabic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
