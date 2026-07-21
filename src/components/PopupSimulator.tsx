@@ -331,12 +331,3 @@ export default function PopupSimulator({
     </div>
   );
 }
-
-        {/* Device home bar */}
-        <div className="h-4 bg-slate-900 flex items-center justify-center pb-1">
-          <div className="w-24 h-1 bg-slate-700 rounded-full" />
-        </div>
-      </div>
-    </div>
-  );
-}

@@ -1,5 +1,5 @@
 import React, { useRef } from "react";
-import { Home, FolderPlus, Compass, Settings, AlertOctagon, Heart, Terminal, Download, Image } from "lucide-react";
+import { Home, FolderPlus, Compass, Settings, AlertOctagon, Heart, Terminal, Download, Image, Brain, Users } from "lucide-react";
 
 export default function InstallationGuide() {
   const canvasRef16 = useRef<HTMLCanvasElement | null>(null);
@@ -166,6 +166,73 @@ export default function InstallationGuide() {
             سيقوم هذا المولد بإنشاء ملفات الأيقونات الرسمية وتنزيلها كملفات PNG جاهزة لتضعها مباشرة داخل مجلد فرعي باسم <code className="bg-slate-800 text-yellow-300 px-1 py-0.5 rounded font-mono">icons</code>.
           </div>
         </div>
+      </div>
+
+      {/* Solutions Segment for Missing Crowd Data */}
+      <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 text-right space-y-4">
+        <div className="flex items-center justify-end gap-3 pb-2 border-b border-slate-200">
+          <div className="text-right">
+            <h4 className="text-sm font-black text-slate-900">حلول مشكلة غياب بيانات الزحام (أوقات الذروة) 🚫</h4>
+            <p className="text-[11px] text-slate-500 mt-0.5">كيف تتعامل الإضافة تقنياً عند زيارة معلم لا يوفر قوقل ماب بيانات حية له؟</p>
+          </div>
+          <div className="p-2 bg-amber-50 text-amber-600 rounded-xl border border-amber-100 flex-shrink-0">
+            <AlertOctagon className="w-5 h-5" />
+          </div>
+        </div>
+
+        <p className="text-xs text-slate-600 leading-relaxed">
+          تفتقر بعض المعالم (كالحدائق الطبيعية المفتوحة، أو المتاجر الجديدة) لرسم بياني رسمي لأوقات الذروة من قوقل. تقدم الإضافة في نظامها 4 حلول استباقية لمعالجة هذا الغياب:
+        </p>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
+          {/* Solution 1 */}
+          <div className="p-3 bg-white rounded-xl border border-slate-150 space-y-1">
+            <div className="flex items-center justify-end gap-1.5 text-blue-700 font-bold text-xs">
+              <span>1. التقدير الخوارزمي الذكي</span>
+              <Brain className="w-3.5 h-3.5" />
+            </div>
+            <p className="text-[10px] text-slate-500 leading-relaxed">
+              يقوم بتقدير الكثافة بناءً على تصنيف المعلم والوقت الحالي (مثال: المطاعم مزدحمة بالمساء، الحدائق وقت العصر).
+            </p>
+          </div>
+
+          {/* Solution 2 */}
+          <div className="p-3 bg-white rounded-xl border border-slate-150 space-y-1">
+            <div className="flex items-center justify-end gap-1.5 text-emerald-700 font-bold text-xs">
+              <span>2. متوسط الجوار الجغرافي</span>
+              <Compass className="w-3.5 h-3.5" />
+            </div>
+            <p className="text-[10px] text-slate-500 leading-relaxed">
+              حساب متوسط التكدس لكافة المعالم والأنشطة القريبة في نفس الحي كبديل دقيق يعكس نبض المنطقة ككل.
+            </p>
+          </div>
+
+          {/* Solution 3 */}
+          <div className="p-3 bg-white rounded-xl border border-slate-150 space-y-1">
+            <div className="flex items-center justify-end gap-1.5 text-indigo-700 font-bold text-xs">
+              <span>3. التصويت الجماعي الفوري</span>
+              <Users className="w-3.5 h-3.5" />
+            </div>
+            <p className="text-[10px] text-slate-500 leading-relaxed">
+              إتاحة تصويت جماعي فوري للمتواجدين فعلياً في المعلم، حيث تُحفظ أصواتهم مباشرة في قاعدة البيانات.
+            </p>
+          </div>
+
+          {/* Solution 4 */}
+          <div className="p-3 bg-white rounded-xl border border-slate-150 space-y-1">
+            <div className="flex items-center justify-end gap-1.5 text-rose-700 font-bold text-xs">
+              <span>4. دمج بيانات المستشعرات</span>
+              <Terminal className="w-3.5 h-3.5" />
+            </div>
+            <p className="text-[10px] text-slate-500 leading-relaxed">
+              ربط الإضافة بكاميرات الطرق العامة المفتوحة أو مستشعرات البلوتوث الذكية لتوليد قراءة حية مكملة.
+            </p>
+          </div>
+        </div>
+
+        <p className="text-[10px] bg-slate-100 text-slate-600 p-2.5 rounded-lg border border-slate-200 leading-relaxed text-center font-bold">
+          💡 يمكنك اختبار ومحاكاة تفعيل هذه الاستراتيجيات في واجهة الجوال (الخطوة ب) بتفعيل خيار <strong>"محاكاة غياب البيانات"</strong> بالأسفل!
+        </p>
       </div>
 
       {/* Note about testing */}
