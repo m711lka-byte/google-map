@@ -23,14 +23,14 @@ import {
 
 export default function App() {
   const [neighborhoods, setNeighborhoods] = useState<Neighborhood[]>(defaultNeighborhoods);
-  const [activeNeighborhood, setActiveNeighborhood] = useState<Neighborhood>(defaultNeighborhoods[0]);
-  const [activeVenue, setActiveVenue] = useState<Venue>(defaultNeighborhoods[0].venues[0]);
+  const [activeNeighborhood, setActiveNeighborhood] = useState<Neighborhood | null>(null);
+  const [activeVenue, setActiveVenue] = useState<Venue | null>(null);
   
   // Scraped states for Chrome Extension Popup Simulator
-  const [calculatedIdi, setCalculatedIdi] = useState<number | null>(defaultNeighborhoods[0].venues[0].liveCrowd);
-  const [scannedPlaceName, setScannedPlaceName] = useState<string>(defaultNeighborhoods[0].venues[0].nameAr);
+  const [calculatedIdi, setCalculatedIdi] = useState<number | null>(null);
+  const [scannedPlaceName, setScannedPlaceName] = useState<string>("");
 
-  // Synchronization logs representing live POST requests from the Chrome Extension to Vercel DB
+  // Synchronization logs representing live POST requests from the Chrome Extension to Vercel API
   const [syncLogs, setSyncLogs] = useState<Array<{
     id: string;
     timestamp: string;
@@ -38,47 +38,148 @@ export default function App() {
     neighborhood: string;
     idi: number;
     status: "success" | "pending";
-  }>>([
-    {
-      id: "init-1",
-      timestamp: new Date(Date.now() - 5000).toLocaleTimeString("ar-SA"),
-      placeName: defaultNeighborhoods[0].venues[0].nameAr,
-      neighborhood: defaultNeighborhoods[0].nameAr,
-      idi: defaultNeighborhoods[0].venues[0].liveCrowd,
-      status: "success"
-    }
-  ]);
+  }>>([]);
 
-  // Synchronize calculated IDI and place name automatically with the active venue
+  // Fetch live synced data from the Vercel API (/api/sync) and merge dynamically with local map state
+  const fetchSyncedData = async () => {
+    try {
+      const response = await fetch("/api/sync");
+      if (!response.ok) return;
+      
+      const result = await response.json();
+      if (result.success && Array.isArray(result.data)) {
+        // Only modify local state if we actually received data from the plugin
+        if (result.data.length > 0) {
+          setNeighborhoods((prev) => {
+            let updated = [...prev];
+            
+            result.data.forEach((record: any) => {
+              const { id, placeName, neighborhood, idiScore } = record;
+              const liveCrowd = typeof idiScore === "number" ? idiScore : 50;
+              
+              // Search if this venue already exists by Arabic name (scraped from Google Maps)
+              let found = false;
+              updated = updated.map((n) => {
+                const existingIndex = n.venues.findIndex(
+                  (v) => v.nameAr.trim() === placeName.trim() || v.id === id
+                );
+                if (existingIndex !== -1) {
+                  found = true;
+                  const copyVenues = [...n.venues];
+                  copyVenues[existingIndex] = {
+                    ...copyVenues[existingIndex],
+                    liveCrowd: liveCrowd,
+                  };
+                  return { ...n, venues: copyVenues };
+                }
+                return n;
+              });
+              
+              // If not found, dynamically append a new interactive venue to the respective neighborhood
+              if (!found) {
+                const targetNName = neighborhood || "معالم عامة";
+                let nIndex = updated.findIndex((n) => n.nameAr.trim() === targetNName.trim());
+                
+                // If the neighborhood is also new, create it dynamically
+                if (nIndex === -1) {
+                  const newNId = "dyn-" + Math.random().toString(36).substring(2, 7);
+                  const newN: Neighborhood = {
+                    id: newNId,
+                    name: "Dynamic Neighborhood",
+                    nameAr: targetNName,
+                    coordinates: { 
+                      x: 35 + Math.random() * 30, 
+                      y: 35 + Math.random() * 30 
+                    }, // Map coordinates offset
+                    venues: []
+                  };
+                  updated.push(newN);
+                  nIndex = updated.length - 1;
+                }
+                
+                const newVenue: Venue = {
+                  id: id || "dyn-v-" + Math.random().toString(36).substring(2, 7),
+                  name: placeName,
+                  nameAr: placeName,
+                  categoryAr: "معلم مضاف ومزامن من الملحق 🔌",
+                  liveCrowd: liveCrowd,
+                  historicalBusy: [15, 20, 25, 30, 45, 55, 65, 75, 80, 85, 90, 85, 75, 60, 50, 55, 65, 75, 85, 80, 65, 45, 25, 15],
+                  isOpen: true
+                };
+                
+                const nCopy = { ...updated[nIndex] };
+                nCopy.venues = [...nCopy.venues, newVenue];
+                updated[nIndex] = nCopy;
+              }
+            });
+            
+            return updated;
+          });
+        } else {
+          setNeighborhoods([]);
+        }
+
+        // Update real terminal logs to display real transactions from Chrome Extension
+        const parsedLogs = result.data.map((record: any) => ({
+          id: record.id,
+          timestamp: new Date(record.timestamp).toLocaleTimeString("ar-SA"),
+          placeName: record.placeName,
+          neighborhood: record.neighborhood || "الطائف",
+          idi: record.idiScore !== null ? record.idiScore : 0,
+          status: "success" as const
+        }));
+        setSyncLogs(parsedLogs);
+      }
+    } catch (err) {
+      console.warn("Error fetching live synced data from Vercel API:", err);
+    }
+  };
+
+  // Synchronize dynamic active venue with loaded polling state
+  React.useEffect(() => {
+    if (activeVenue && activeNeighborhood) {
+      const matchN = neighborhoods.find(n => n.id === activeNeighborhood.id);
+      if (matchN) {
+        const matchV = matchN.venues.find(v => v.nameAr === activeVenue.nameAr || v.id === activeVenue.id);
+        if (matchV && matchV.liveCrowd !== calculatedIdi) {
+          setCalculatedIdi(matchV.liveCrowd);
+          setScannedPlaceName(matchV.nameAr);
+        }
+      }
+    }
+  }, [neighborhoods]);
+
+  // Set up real-time polling every 3 seconds to pull live updates from the actual extension
+  React.useEffect(() => {
+    fetchSyncedData();
+    const interval = setInterval(fetchSyncedData, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
+  // Automatically select the first neighborhood and first venue if none is active
+  React.useEffect(() => {
+    if (neighborhoods.length > 0) {
+      if (!activeNeighborhood) {
+        setActiveNeighborhood(neighborhoods[0]);
+      }
+      if (!activeVenue) {
+        const firstNWithVenues = neighborhoods.find(n => n.venues.length > 0);
+        if (firstNWithVenues) {
+          setActiveVenue(firstNWithVenues.venues[0]);
+        } else if (neighborhoods[0].venues.length > 0) {
+          setActiveVenue(neighborhoods[0].venues[0]);
+        }
+      }
+    }
+  }, [neighborhoods, activeNeighborhood, activeVenue]);
+
+  // Synchronize calculated IDI and place name automatically with the active venue on click
   React.useEffect(() => {
     if (activeVenue) {
       setCalculatedIdi(activeVenue.liveCrowd);
       setScannedPlaceName(activeVenue.nameAr);
     }
-  }, [activeVenue, activeVenue?.liveCrowd]);
-
-  // Push a live sync log entry whenever the Extension updates or scans a venue
-  React.useEffect(() => {
-    if (calculatedIdi !== null && scannedPlaceName) {
-      const isDuplicate = syncLogs.length > 0 && 
-        syncLogs[0].placeName === scannedPlaceName && 
-        syncLogs[0].idi === calculatedIdi;
-        
-      if (!isDuplicate) {
-        setSyncLogs(prev => [
-          {
-            id: Math.random().toString(36).substring(2, 9),
-            timestamp: new Date().toLocaleTimeString("ar-SA"),
-            placeName: scannedPlaceName,
-            neighborhood: activeNeighborhood.nameAr,
-            idi: calculatedIdi,
-            status: "success"
-          },
-          ...prev.slice(0, 12) // Keep last 12 logs
-        ]);
-      }
-    }
-  }, [calculatedIdi, scannedPlaceName]);
+  }, [activeVenue]);
 
   // Handle changing live crowd percentage on the simulator slider
   const handleUpdateVenueCrowd = (venueId: string, value: number) => {
@@ -96,29 +197,56 @@ export default function App() {
     setNeighborhoods(updated);
 
     // Update current active neighborhood and active venue references
-    const updatedActiveN = updated.find(n => n.id === activeNeighborhood.id);
-    if (updatedActiveN) {
-      setActiveNeighborhood(updatedActiveN);
-      const updatedActiveV = updatedActiveN.venues.find(v => v.id === activeVenue.id);
-      if (updatedActiveV) {
-        setActiveVenue(updatedActiveV);
+    if (activeNeighborhood) {
+      const updatedActiveN = updated.find(n => n.id === activeNeighborhood.id);
+      if (updatedActiveN) {
+        setActiveNeighborhood(updatedActiveN);
+        if (activeVenue) {
+          const updatedActiveV = updatedActiveN.venues.find(v => v.id === activeVenue.id);
+          if (updatedActiveV) {
+            setActiveVenue(updatedActiveV);
+          }
+        }
       }
     }
   };
 
   // Triggered when user clicks "تحديث وحساب" in the Extension Popup Simulator
-  const handleCalculateIdi = (placeName: string, idi: number) => {
+  const handleCalculateIdi = async (placeName: string, idi: number) => {
     setCalculatedIdi(idi);
     setScannedPlaceName(placeName);
+
+    // Make an actual POST request to our API endpoint so that the simulator acts identically to the Chrome Extension
+    try {
+      await fetch("/api/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          placeName,
+          neighborhood: activeNeighborhood ? activeNeighborhood.nameAr : "معالم عامة",
+          idiScore: idi,
+          timestamp: new Date().toISOString()
+        })
+      });
+      // Force a fast update
+      fetchSyncedData();
+    } catch (err) {
+      console.warn("Failed to post simulation sync data:", err);
+    }
   };
 
   // Reset simulation states
-  const handleResetSimulation = () => {
-    setNeighborhoods(defaultNeighborhoods);
-    setActiveNeighborhood(defaultNeighborhoods[0]);
-    setActiveVenue(defaultNeighborhoods[0].venues[0]);
-    setCalculatedIdi(defaultNeighborhoods[0].venues[0].liveCrowd);
-    setScannedPlaceName(defaultNeighborhoods[0].venues[0].nameAr);
+  const handleResetSimulation = async () => {
+    try {
+      await fetch("/api/sync", { method: "DELETE" });
+    } catch (err) {
+      console.warn("Failed to reset synced database:", err);
+    }
+    setNeighborhoods([]);
+    setActiveNeighborhood(null);
+    setActiveVenue(null);
+    setCalculatedIdi(null);
+    setScannedPlaceName("");
   };
 
   return (
@@ -198,7 +326,9 @@ export default function App() {
                   ? Math.round(allVenuesList.reduce((sum, v) => sum + v.liveCrowd, 0) / totalVenuesCount)
                   : 0;
                 
-                const peakHotspotVenue = allVenuesList.reduce((max, v) => v.liveCrowd > max.liveCrowd ? v : max, allVenuesList[0]);
+                const peakHotspotVenue = totalVenuesCount > 0 
+                  ? allVenuesList.reduce((max, v) => v.liveCrowd > max.liveCrowd ? v : max, allVenuesList[0])
+                  : null;
                 const quietZonesCount = allVenuesList.filter(v => v.liveCrowd < 35).length;
                 const activeCongestedCount = allVenuesList.filter(v => v.liveCrowd >= 70).length;
                 const moderateZonesCount = totalVenuesCount - quietZonesCount - activeCongestedCount;
@@ -252,12 +382,18 @@ export default function App() {
                       </div>
 
                       <div className="my-2.5">
-                        <h5 className="font-extrabold text-slate-800 text-sm">{peakHotspotVenue.nameAr}</h5>
-                        <p className="text-[10px] text-slate-400">{peakHotspotVenue.categoryAr} • الطائف</p>
+                        <h5 className="font-extrabold text-slate-800 text-sm">
+                          {peakHotspotVenue ? peakHotspotVenue.nameAr : "لا توجد معالم مضافة"}
+                        </h5>
+                        <p className="text-[10px] text-slate-400">
+                          {peakHotspotVenue ? `${peakHotspotVenue.categoryAr} • الطائف` : "يرجى تشغيل الملحق لإرسال البيانات"}
+                        </p>
                       </div>
 
                       <div className="flex justify-between items-center pt-2 border-t border-slate-100 text-[11px]">
-                        <span className="font-mono font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded">% {peakHotspotVenue.liveCrowd} إشغال</span>
+                        <span className="font-mono font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+                          {peakHotspotVenue ? `% ${peakHotspotVenue.liveCrowd} إشغال` : "--"}
+                        </span>
                         <span className="text-slate-400">مؤشر التكدس الذروي</span>
                       </div>
                     </div>
@@ -297,8 +433,8 @@ export default function App() {
                       </div>
 
                       <div className="my-2 text-right">
-                        <h5 className="font-extrabold text-blue-300 text-sm truncate">{scannedPlaceName}</h5>
-                        <p className="text-[10px] text-slate-400">{activeNeighborhood.nameAr} • الطائف</p>
+                        <h5 className="font-extrabold text-blue-300 text-sm truncate">{scannedPlaceName || "بانتظار معلم نشط"}</h5>
+                        <p className="text-[10px] text-slate-400">{activeNeighborhood ? activeNeighborhood.nameAr : "بانتظار الاختيار"} • الطائف</p>
                       </div>
 
                       <div className="flex justify-between items-center pt-2 border-t border-slate-700/80 text-[11px]">

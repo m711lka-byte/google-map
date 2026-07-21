@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import { Neighborhood, Venue } from "../types";
-import { MapPin, Info, Navigation, Search, Layers, Clock, ZoomIn, ZoomOut, Flame } from "lucide-react";
+import { MapPin, Info, Navigation, Search, Layers, Clock, ZoomIn, ZoomOut, Flame, Compass } from "lucide-react";
 
 interface MapSimulatorProps {
   neighborhoods: Neighborhood[];
-  activeNeighborhood: Neighborhood;
-  setActiveNeighborhood: (n: Neighborhood) => void;
-  activeVenue: Venue;
-  setActiveVenue: (v: Venue) => void;
+  activeNeighborhood: Neighborhood | null;
+  setActiveNeighborhood: (n: Neighborhood | null) => void;
+  activeVenue: Venue | null;
+  setActiveVenue: (v: Venue | null) => void;
   onUpdateVenueCrowd: (venueId: string, value: number) => void;
   calculatedIdi: number | null;
 }
@@ -208,7 +208,7 @@ export default function MapSimulator({
 
             {/* Neighborhood Center Labels */}
             {neighborhoods.map(n => {
-              const isSelected = activeNeighborhood.id === n.id;
+              const isSelected = activeNeighborhood?.id === n.id;
               return (
                 <div
                   key={`neighborhood-${n.id}`}
@@ -249,7 +249,7 @@ export default function MapSimulator({
                 const x = n.coordinates.x + dx;
                 const y = n.coordinates.y + dy;
 
-                const isVenueSelected = activeVenue.id === v.id;
+                const isVenueSelected = activeVenue?.id === v.id;
                 
                 return (
                   <div
@@ -365,136 +365,148 @@ export default function MapSimulator({
 
         {/* Place Details Sidebar (Mimicking Google Maps Place Card) */}
         <div className="w-full lg:w-80 bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col min-h-0">
-          {/* Place Header */}
-          <div className="p-4 border-b border-slate-100 text-right">
-            <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full inline-block mb-1.5">
-              {activeVenue.categoryAr}
-            </span>
-            <h2 className="text-lg font-bold text-slate-900 DUwDbe">{activeVenue.nameAr}</h2>
-            <p className="text-xs text-slate-400 mt-0.5">{activeNeighborhood.nameAr} • الطائف، المملكة العربية السعودية</p>
-          </div>
-
-          {/* Place Information Quick Facts */}
-          <div className="p-4 border-b border-slate-100 text-right text-xs text-slate-600 space-y-2">
-            <div className="flex justify-between">
-              <span className="font-bold text-emerald-600">مفتوح الآن</span>
-              <span className="text-slate-400">الحالة</span>
+          {!activeVenue || !activeNeighborhood ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-slate-400">
+              <Compass className="w-12 h-12 text-slate-300 mb-3 animate-spin" style={{ animationDuration: "6s" }} />
+              <h3 className="font-bold text-slate-700 text-sm">بانتظار التقاط بيانات الملحق</h3>
+              <p className="text-xs mt-1.5 leading-relaxed max-w-xs text-slate-400 font-medium">
+                تظهر المعالم وتتحدث حياً على الخريطة بمجرد تصفحك في خرائط قوقل مع تشغيل الملحق أو عند استخدام محاكي الإضافة.
+              </p>
             </div>
-            <div className="flex justify-between">
-              <span className="font-mono">{activeVenue.liveCrowd}%</span>
-              <span className="text-slate-400">الإشغال المباشر</span>
-            </div>
-            <div className="flex justify-between">
-              <span>{activeNeighborhood.nameAr}</span>
-              <span className="text-slate-400">الحي</span>
-            </div>
-          </div>
-
-          {/* Google Maps popular times mock section (Scraping Target) */}
-          <div className="p-4 flex-1 overflow-y-auto">
-            <div className="border border-slate-100 rounded-xl p-3 bg-slate-50 text-right">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] text-red-500 font-bold bg-red-50 border border-red-100 px-1.5 py-0.5 rounded flex items-center gap-1 animate-pulse">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
-                  مباشر الآن
+          ) : (
+            <>
+              {/* Place Header */}
+              <div className="p-4 border-b border-slate-100 text-right">
+                <span className="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full inline-block mb-1.5">
+                  {activeVenue.categoryAr}
                 </span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-xs font-bold text-slate-700">أوقات الذروة (الأكثر نشاطاً)</span>
-                  <Clock className="w-3.5 h-3.5 text-slate-400" />
+                <h2 className="text-lg font-bold text-slate-900 DUwDbe">{activeVenue.nameAr}</h2>
+                <p className="text-xs text-slate-400 mt-0.5">{activeNeighborhood.nameAr} • الطائف، المملكة العربية السعودية</p>
+              </div>
+
+              {/* Place Information Quick Facts */}
+              <div className="p-4 border-b border-slate-100 text-right text-xs text-slate-600 space-y-2">
+                <div className="flex justify-between">
+                  <span className="font-bold text-emerald-600">مفتوح الآن</span>
+                  <span className="text-slate-400">الحالة</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="font-mono">{activeVenue.liveCrowd}%</span>
+                  <span className="text-slate-400">الإشغال المباشر</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>{activeNeighborhood.nameAr}</span>
+                  <span className="text-slate-400">الحي</span>
                 </div>
               </div>
 
-              {/* Simulated Popular Times Histogram */}
-              <div className="h-28 flex items-end justify-between px-1 border-b border-slate-200 pb-1 mt-4">
-                {activeVenue.historicalBusy.filter((_, idx) => idx % 2 === 0).map((val, idx) => {
-                  // Make index 6 (representing 4 PM, e.g. 'Now' live hour) the live bar!
-                  // It is styled differently (pink/red, reflecting liveCrowd state)
-                  const isNowHour = idx === 6;
-                  const barHeight = isNowHour ? activeVenue.liveCrowd : val;
-                  const label = isNowHour 
-                    ? `النشاط الحالي: %${activeVenue.liveCrowd} مزدحم عادة` 
-                    : `${val}% busy at ${idx * 2}h.`;
+              {/* Google Maps popular times mock section (Scraping Target) */}
+              <div className="p-4 flex-1 overflow-y-auto">
+                <div className="border border-slate-100 rounded-xl p-3 bg-slate-50 text-right">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-[10px] text-red-500 font-bold bg-red-50 border border-red-100 px-1.5 py-0.5 rounded flex items-center gap-1 animate-pulse">
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-500 inline-block" />
+                      مباشر الآن
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-700">أوقات الذروة (الأكثر نشاطاً)</span>
+                      <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    </div>
+                  </div>
 
-                  return (
-                    <div 
-                      key={idx} 
-                      className="group/bar relative flex-1 flex flex-col items-center mx-[2px]"
-                      style={{ height: "100%" }}
-                    >
-                      {/* Tooltip */}
-                      <div className="absolute bottom-full mb-1.5 scale-0 group-hover/bar:scale-100 transition-all origin-bottom bg-slate-800 text-[9px] text-white p-1 rounded shadow-lg whitespace-nowrap z-30 pointer-events-none">
-                        {isNowHour ? `النشاط الحالي: ${activeVenue.liveCrowd}%` : `${val}%` }
-                      </div>
+                  {/* Simulated Popular Times Histogram */}
+                  <div className="h-28 flex items-end justify-between px-1 border-b border-slate-200 pb-1 mt-4">
+                    {activeVenue.historicalBusy.filter((_, idx) => idx % 2 === 0).map((val, idx) => {
+                      // Make index 6 (representing 4 PM, e.g. 'Now' live hour) the live bar!
+                      // It is styled differently (pink/red, reflecting liveCrowd state)
+                      const isNowHour = idx === 6;
+                      const barHeight = isNowHour ? activeVenue.liveCrowd : val;
+                      const label = isNowHour 
+                        ? `النشاط الحالي: %${activeVenue.liveCrowd} مزدحم عادة` 
+                        : `${val}% busy at ${idx * 2}h.`;
 
-                      {/* The column bar itself */}
-                      <div 
-                        aria-label={label}
-                        className={`w-full rounded-t-sm transition-all duration-300 ${
-                          isNowHour 
-                            ? "bg-rose-500 hover:bg-rose-600 cursor-pointer border-t border-rose-200 g27Ybe" 
-                            : "bg-blue-200 hover:bg-blue-300 cursor-help"
-                        }`}
-                        style={{ height: `${barHeight}%` }}
+                      return (
+                        <div 
+                          key={idx} 
+                          className="group/bar relative flex-1 flex flex-col items-center mx-[2px]"
+                          style={{ height: "100%" }}
+                        >
+                          {/* Tooltip */}
+                          <div className="absolute bottom-full mb-1.5 scale-0 group-hover/bar:scale-100 transition-all origin-bottom bg-slate-800 text-[9px] text-white p-1 rounded shadow-lg whitespace-nowrap z-30 pointer-events-none">
+                            {isNowHour ? `النشاط الحالي: ${activeVenue.liveCrowd}%` : `${val}%` }
+                          </div>
+
+                          {/* The column bar itself */}
+                          <div 
+                            aria-label={label}
+                            className={`w-full rounded-t-sm transition-all duration-300 ${
+                              isNowHour 
+                                ? "bg-rose-500 hover:bg-rose-600 cursor-pointer border-t border-rose-200 g27Ybe" 
+                                : "bg-blue-200 hover:bg-blue-300 cursor-help"
+                            }`}
+                            style={{ height: `${barHeight}%` }}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Hour Labels */}
+                  <div className="flex justify-between text-[9px] text-slate-400 mt-1 font-mono">
+                    {hoursLabels.map((lbl, idx) => (
+                      <span key={idx}>{lbl}</span>
+                    ))}
+                  </div>
+
+                  <div className="mt-4 text-xs">
+                    <div className="flex justify-between items-center text-slate-500 text-[11px] mb-1">
+                      <span>عدّل شريط الزحام المباشر لاختبار الإضافة:</span>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="font-mono text-xs text-slate-600 bg-slate-200 px-1.5 py-0.5 rounded font-bold w-10 text-center">
+                        {activeVenue.liveCrowd}%
+                      </span>
+                      <input
+                        type="range"
+                        min="0"
+                        max="100"
+                        className="flex-1 accent-rose-500 h-1 bg-slate-200 rounded-lg cursor-pointer"
+                        value={activeVenue.liveCrowd}
+                        onChange={(e) => onUpdateVenueCrowd(activeVenue.id, parseInt(e.target.value, 10))}
                       />
                     </div>
-                  );
-                })}
-              </div>
-
-              {/* Hour Labels */}
-              <div className="flex justify-between text-[9px] text-slate-400 mt-1 font-mono">
-                {hoursLabels.map((lbl, idx) => (
-                  <span key={idx}>{lbl}</span>
-                ))}
-              </div>
-
-              <div className="mt-4 text-xs">
-                <div className="flex justify-between items-center text-slate-500 text-[11px] mb-1">
-                  <span>عدّل شريط الزحام المباشر لاختبار الإضافة:</span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-xs text-slate-600 bg-slate-200 px-1.5 py-0.5 rounded font-bold w-10 text-center">
-                    {activeVenue.liveCrowd}%
-                  </span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    className="flex-1 accent-rose-500 h-1 bg-slate-200 rounded-lg cursor-pointer"
-                    value={activeVenue.liveCrowd}
-                    onChange={(e) => onUpdateVenueCrowd(activeVenue.id, parseInt(e.target.value, 10))}
-                  />
+
+                {/* Quick venue switcher in this neighborhood */}
+                <div className="mt-4 text-right">
+                  <h4 className="text-xs font-bold text-slate-500 mb-2">أماكن ومعالم أخرى في {activeNeighborhood.nameAr}</h4>
+                  <div className="space-y-1.5">
+                    {activeNeighborhood.venues.map(v => (
+                      <button
+                        key={v.id}
+                        onClick={() => setActiveVenue(v)}
+                        className={`w-full text-right p-2 rounded-lg text-xs font-medium transition flex justify-between items-center ${
+                          activeVenue.id === v.id 
+                            ? "bg-blue-50 border border-blue-200 text-blue-700" 
+                            : "bg-slate-50 hover:bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
+                          v.liveCrowd >= 70 ? "bg-red-100 text-red-700" :
+                          v.liveCrowd >= 35 ? "bg-amber-100 text-amber-700" :
+                          "bg-green-100 text-green-700"
+                        }`}>
+                          {v.liveCrowd}%
+                        </span>
+                        <span>{v.nameAr}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-
-            {/* Quick venue switcher in this neighborhood */}
-            <div className="mt-4 text-right">
-              <h4 className="text-xs font-bold text-slate-500 mb-2">أماكن ومعالم أخرى في {activeNeighborhood.nameAr}</h4>
-              <div className="space-y-1.5">
-                {activeNeighborhood.venues.map(v => (
-                  <button
-                    key={v.id}
-                    onClick={() => setActiveVenue(v)}
-                    className={`w-full text-right p-2 rounded-lg text-xs font-medium transition flex justify-between items-center ${
-                      activeVenue.id === v.id 
-                        ? "bg-blue-50 border border-blue-200 text-blue-700" 
-                        : "bg-slate-50 hover:bg-slate-100 text-slate-700"
-                    }`}
-                  >
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                      v.liveCrowd >= 70 ? "bg-red-100 text-red-700" :
-                      v.liveCrowd >= 35 ? "bg-amber-100 text-amber-700" :
-                      "bg-green-100 text-green-700"
-                    }`}>
-                      {v.liveCrowd}%
-                    </span>
-                    <span>{v.nameAr}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
+            </>
+          )}
         </div>
       </div>
     </div>

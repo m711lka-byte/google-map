@@ -3,8 +3,8 @@ import { Neighborhood, Venue } from "../types";
 import { RefreshCw, CheckCircle, Smartphone, AlertTriangle, Brain, Users, Compass, HelpCircle } from "lucide-react";
 
 interface PopupSimulatorProps {
-  activeNeighborhood: Neighborhood;
-  activeVenue: Venue;
+  activeNeighborhood: Neighborhood | null;
+  activeVenue: Venue | null;
   onCalculateIdi: (placeName: string, idi: number | null) => void;
   calculatedIdi: number | null;
   scannedPlaceName: string;
@@ -33,6 +33,9 @@ export default function PopupSimulator({
 
   // Determine the effective IDI score based on selected strategies
   const getEffectiveIdi = (): number | null => {
+    if (!activeVenue) {
+      return null;
+    }
     if (!simulateMissingData) {
       return activeVenue.liveCrowd;
     }
@@ -52,7 +55,7 @@ export default function PopupSimulator({
       return 45; // moderate baseline
     }
     
-    if (activeStrategy === "neighborhood") {
+    if (activeStrategy === "neighborhood" && activeNeighborhood) {
       // Average density of other active venues in the current neighborhood
       const otherVenues = activeNeighborhood.venues.filter(v => v.id !== activeVenue.id);
       if (otherVenues.length > 0) {
@@ -71,6 +74,7 @@ export default function PopupSimulator({
   const effectiveIdi = getEffectiveIdi();
 
   const handleUpdateAndCalculate = () => {
+    if (!activeVenue) return;
     setLoading(true);
     setSuccess(false);
 

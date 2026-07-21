@@ -7,7 +7,21 @@ export default function ExtensionCodeViewer() {
   const [activeFileIdx, setActiveFileIdx] = useState(0);
   const [copied, setCopied] = useState(false);
 
-  const activeFile = extensionFiles[activeFileIdx];
+  // Dynamically replace the default deployment domain with the current environment origin
+  const currentOrigin = typeof window !== "undefined" ? window.location.origin : "https://city-pulse-taif.vercel.app";
+  const processedFiles = extensionFiles.map(file => {
+    let content = file.content;
+    // Replace API endpoint
+    content = content.replace(/https:\/\/city-pulse-taif\.vercel\.app\/api\/sync/g, `${currentOrigin}/api/sync`);
+    // Replace manifest host permission matching
+    content = content.replace(/https:\/\/city-pulse-taif\.vercel\.app\/\*/g, `${currentOrigin}/*`);
+    return {
+      ...file,
+      content
+    };
+  });
+
+  const activeFile = processedFiles[activeFileIdx];
 
   const handleCopy = () => {
     navigator.clipboard.writeText(activeFile.content);
@@ -30,7 +44,7 @@ export default function ExtensionCodeViewer() {
   const handleDownloadAll = () => {
     // Since ZIP can be complex without extra libraries, downloading them individually is very reliable.
     // Let's download all files in sequence.
-    extensionFiles.forEach((file, index) => {
+    processedFiles.forEach((file, index) => {
       setTimeout(() => {
         handleDownloadFile(file);
       }, index * 250);
@@ -62,7 +76,7 @@ export default function ExtensionCodeViewer() {
 
       {/* File Tabs */}
       <div className="bg-slate-950/40 border-b border-slate-800 px-3 py-2 flex flex-wrap gap-1.5 justify-end">
-        {extensionFiles.map((file, idx) => (
+        {processedFiles.map((file, idx) => (
           <button
             key={file.name}
             onClick={() => {
